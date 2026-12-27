@@ -1,0 +1,9 @@
+# Render Blueprint for the Ultraviolet-App (Node) site. Put this file in the repo root.
+services:
+  - type: web
+    name: snowsearch
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
