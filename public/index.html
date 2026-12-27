@@ -109,7 +109,28 @@ body{transition:background .8s}
 #uv-frame{flex:1;width:100%;border:0;background:#fff}
 #uv-error,#uv-error-code{max-width:min(720px,92vw);text-align:center;color:#fca5a5;font-size:14px;white-space:pre-wrap}
 #uv-error:empty,#uv-error-code:empty{display:none}
-@media(max-width:520px){header{flex-wrap:wrap;gap:12px}.hr{width:100%;justify-content:space-between}}
+@media(max-width:520px){header{flex-wrap:wrap;gap:12px}.hr{width:100%;justify-content:space-between}.pill .lbl{display:none}}
+#nt{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(3,7,16,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#nt[hidden]{display:none}
+.nth{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px;font-size:18px;font-weight:600}
+#ntb{display:block;width:100%;height:min(46vh,340px);resize:none;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--ink);padding:16px;font:inherit;font-size:16px;line-height:1.5;outline:0}
+#ntb:focus{border-color:rgb(var(--ar)/.6);box-shadow:0 0 0 4px rgb(var(--ar)/.15)}
+main{animation:none}
+.brand{animation:rise .9s .05s cubic-bezier(.2,.7,.2,1) both}
+.bar{animation:rise .9s .18s cubic-bezier(.2,.7,.2,1) both,breathe 7s 1.2s ease-in-out infinite}
+.bar:focus-within{animation:rise .9s .18s cubic-bezier(.2,.7,.2,1) both}
+.chips{animation:rise .9s .3s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.98)}}
+@keyframes breathe{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 70px rgba(0,0,0,.45),0 0 60px rgb(var(--ar)/.2)}}
+#logo{animation:idle 9s ease-in-out infinite}
+.brand.pop #logo{animation:pop .9s cubic-bezier(.2,.9,.3,1.3)}
+html[data-s=winter] #logo g,html[data-s=summer] #logo g{transform-origin:32px 32px;animation:spin 70s linear infinite}
+html[data-s=spring] #logo g{transform-origin:32px 32px;animation:spin 100s linear infinite}
+html[data-s=autumn] #logo{transform-origin:50% 90%;animation:sway 7s ease-in-out infinite}
+@keyframes idle{50%{transform:translateY(-4px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes pop{from{transform:scale(.4) rotate(-90deg);opacity:0}}
 </style>
 </head>
 <body>
@@ -118,10 +139,12 @@ body{transition:background .8s}
 <header>
  <button id="clk" title="Switch 12/24-hour"><span id="tm"></span><span id="dt"></span></button>
  <div class="hr"><div id="seasons" role="group" aria-label="Season theme"></div>
-  <button class="pill" id="gm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4M16 11h.01M18.5 14h.01"/></svg>Arcade</button></div>
+  <button class="pill" id="nbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span class="lbl">Notes</span></button>
+  <button class="pill" id="gm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4M16 11h.01M18.5 14h.01"/></svg><span class="lbl">Arcade</span></button></div>
 </header>
 <button class="pill" id="off" hidden>You’re offline · play instead</button>
 <div id="arc" hidden><div class="cab"><div id="tabs"><b id="hs"></b><button class="pill" id="x" aria-label="Close">&times;</button></div><canvas id="gc" width="720" height="960"></canvas></div></div>
+<div id="nt" hidden><div class="cab"><div class="nth"><b>Notes</b><button class="pill" id="ntx" aria-label="Close">&times;</button></div><textarea id="ntb" placeholder="Jot something down. It saves on this device." spellcheck="false"></textarea></div></div>
 <div id="view" hidden><div class="tb"><button class="pill" id="vx">← Home</button><span id="vh"></span><button class="pill" id="vr">Reload</button></div><iframe id="uv-frame" title="Proxied site"></iframe></div>
 <main>
  <div class="brand"><svg id="logo" viewBox="0 0 64 64" aria-hidden="true"></svg><h1 id="wm"></h1></div>
@@ -151,40 +174,48 @@ spring:'<ellipse id="a1" cx="32" cy="17" rx="7" ry="12"/>'+[72,144,216,288].map(
 summer:'<circle cx="32" cy="32" r="11"/>'+[...Array(8)].map((_,i)=>'<path d="M32 6v9" transform="rotate('+i*45+' 32 32)"/>').join(''),
 autumn:'<path d="M32 6C48 16 54 36 32 58C10 36 16 16 32 6Z"/><path d="M32 22v36M32 34l-9-7M32 43l9-7"/>'};
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches,rnd=Math.random,dpr=Math.min(devicePixelRatio||1,2);
+let FX=true,running=0,BU=[];try{FX=localStorage.snF!=='0'}catch{}
+const BR=document.querySelector('.brand');
 let AC='#38bdf8',BG1='#0e1b3a',BG2='#050814',cs='winter',RGB=[[56,189,248],[129,140,248],[34,211,238],[224,242,254]],W2=0,H2=0,P=[],mxp=.5,myp=.5,px=.5,py=.5;
 const fxc=document.getElementById('fx'),X=fxc.getContext('2d'),lg=document.getElementById('logo'),wm=document.getElementById('wm'),seasons=document.getElementById('seasons');
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(x,y,t)=>'#'+rgb(x).map((v,i)=>Math.round(v*t+rgb(y)[i]*(1-t)).toString(16).padStart(2,'0')).join('');
 const autoSeason=()=>{const m=new Date().getMonth();return m<2||m==11?'winter':m<5?'spring':m<8?'summer':'autumn'};
-const ORB=[{sx:.8,sy:.62,p:0,r:.62,k:0},{sx:.55,sy:.9,p:2,r:.58,k:1},{sx:.9,sy:.5,p:4,r:.66,k:2}];
+const ORB=[{sx:.28,sy:.22,p:0,r:.62,k:0},{sx:.19,sy:.31,p:2,r:.58,k:1},{sx:.31,sy:.17,p:4,r:.66,k:2}];
 function spawn(){const n=Math.min(cs=='summer'?55:130,W2/9|0);P=Array.from({length:n},()=>({x:rnd()*W2,y:rnd()*H2,r:rnd()*2+.6,s:rnd()*.5+.2,p:rnd()*6.28,a:rnd()*6.28,v:(rnd()-.5)*.04,c:rnd()}))}
 function size(){W2=innerWidth;H2=innerHeight;fxc.width=W2*dpr;fxc.height=H2*dpr;X.setTransform(dpr,0,0,dpr,0,0);spawn();if(RM)loop(0)}
 function light(cx,cy,r,c,a){const g=X.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'rgba('+c+','+a+')');g.addColorStop(1,'rgba('+c+',0)');X.fillStyle=g;X.fillRect(cx-r,cy-r,2*r,2*r)}
-function loop(ts){const t=ts/1000;X.clearRect(0,0,W2,H2);px+=(mxp-px)*.04;py+=(myp-py)*.04;
+function loop(ts){if(!FX||document.hidden){running=0;return}running=1;const t=ts/1000;X.clearRect(0,0,W2,H2);px+=(mxp-px)*.025;py+=(myp-py)*.025;BR.style.translate=((px-.5)*-14)+'px '+((py-.5)*-10)+'px';
 X.globalCompositeOperation='lighter';
 ORB.forEach(o=>light(W2*(.5+.4*Math.sin(t*o.sx+o.p))+(px-.5)*40,H2*(.45+.34*Math.cos(t*o.sy+o.p*1.7))+(py-.5)*40,Math.max(W2,H2)*o.r*.55,RGB[o.k],.42));
 light(px*W2,py*H2,Math.max(180,W2*.16),RGB[3],.22);
 X.globalCompositeOperation='source-over';
 for(const p of P){
-if(cs=='summer'){p.y-=p.s*.35;p.x+=Math.sin(t*.8+p.p)*.3;if(p.y<-8){p.y=H2+8;p.x=rnd()*W2}
-const al=.25+.55*Math.abs(Math.sin(t*1.2+p.p));X.fillStyle='rgba(255,214,102,'+al*.25+')';X.beginPath();X.arc(p.x,p.y,p.r*4,0,7);X.fill();X.fillStyle='rgba(255,240,180,'+al+')';X.beginPath();X.arc(p.x,p.y,p.r*.9,0,7);X.fill();continue}
-p.y+=p.s*(.6+p.r*.35)*(cs=='winter'?1:.8);p.x+=Math.sin(t*.9+p.p)*.35+(px-.5)*p.r*.6;
+if(cs=='summer'){p.y-=p.s*.25;p.x+=Math.sin(t*.5+p.p)*.3;if(p.y<-8){p.y=H2+8;p.x=rnd()*W2}
+const al=.25+.55*Math.abs(Math.sin(t*.8+p.p));X.fillStyle='rgba(255,214,102,'+al*.25+')';X.beginPath();X.arc(p.x,p.y,p.r*4,0,7);X.fill();X.fillStyle='rgba(255,240,180,'+al+')';X.beginPath();X.arc(p.x,p.y,p.r*.9,0,7);X.fill();continue}
+p.y+=p.s*(.6+p.r*.35)*(cs=='winter'?.75:.6);p.x+=Math.sin(t*.6+p.p)*.35+(px-.5)*p.r*.6;
 if(p.y>H2+10){p.y=-10;p.x=rnd()*W2}if(p.x>W2+10)p.x=-10;if(p.x<-10)p.x=W2+10;
 if(cs=='winter'){X.fillStyle='rgba(235,245,255,'+(.25+p.r*.25)+')';X.beginPath();X.arc(p.x,p.y,p.r,0,7);X.fill()}
-else{X.save();X.translate(p.x,p.y);X.rotate(p.a*3+t*.6*(p.c<.5?1:-1));
+else{X.save();X.translate(p.x,p.y);X.rotate(p.a*3+t*.35*(p.c<.5?1:-1));
 if(cs=='spring'){X.fillStyle='rgba(255,172,208,'+(.35+p.c*.4)+')';X.beginPath();X.ellipse(0,0,p.r*2.8,p.r*1.5,0,0,7);X.fill()}
 else{X.fillStyle=['#f97316','#dc2626','#eab308'][p.c*3|0];X.globalAlpha=.8;X.beginPath();X.moveTo(0,-p.r*3);X.quadraticCurveTo(p.r*2.6,-p.r,0,p.r*3);X.quadraticCurveTo(-p.r*2.6,-p.r,0,-p.r*3);X.fill();X.globalAlpha=1}
 X.restore()}}
+for(const b of BU){b.x+=b.vx;b.y+=b.vy;b.vy+=.03;b.vx*=.985;b.l-=.012;X.fillStyle='rgba('+RGB[3]+','+Math.max(b.l,0)*.9+')';X.beginPath();X.arc(b.x,b.y,b.r*(.5+b.l),0,7);X.fill()}BU=BU.filter(b=>b.l>0);
 if(!RM)requestAnimationFrame(loop)}
 function setSeason(k,keep){if(keep)try{localStorage.snT=k}catch{}
-const key=k=='auto'?autoSeason():k,s=SEASONS[key]||SEASONS.winter,r=document.documentElement.style;cs=key;
+const key=k=='auto'?autoSeason():k,s=SEASONS[key]||SEASONS.winter,r=document.documentElement.style;cs=key;document.documentElement.dataset.s=key;
 r.setProperty('--bg',s.bg);r.setProperty('--a',s.a);r.setProperty('--b',s.b);r.setProperty('--c',s.c);r.setProperty('--t',s.t);r.setProperty('--ar',rgb(s.a).join(' '));
 document.querySelector('meta[name=theme-color]').content=s.bg;document.title=s.n;
 document.querySelector('link[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">'+s.e+'</text></svg>');
 wm.textContent=s.n.slice(0,-6);const sp=document.createElement('span');sp.textContent='search';wm.append(sp);
 lg.innerHTML='<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="56" y2="56"><stop style="stop-color:var(--t)"/><stop offset="1" style="stop-color:var(--a)"/></linearGradient></defs><g stroke="url(#g)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none">'+ICONS[key]+'</g>';
 AC=s.a;BG1=mix(s.a,s.bg,.16);BG2=s.bg;RGB=[s.a,s.b,s.c,s.t].map(rgb);spawn();
-[...seasons.children].forEach(b=>b.classList.toggle('on',b.dataset.k==k));if(RM)loop(0)}
+[...seasons.children].forEach(b=>b.classList.toggle('on',b.dataset.k=='fx'?FX:b.dataset.k==k));BR.classList.remove('pop');void BR.offsetWidth;BR.classList.add('pop');if(RM)loop(0)}
 [['winter','❄️'],['spring','🌸'],['summer','☀️'],['autumn','🍂'],['auto','Auto']].forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='sb';b.dataset.k=k;b.textContent=l;b.title=k=='auto'?'Match the current season':SEASONS[k].n;b.setAttribute('aria-label',b.title);b.onclick=()=>setSeason(k,1);seasons.append(b)});
+const fb=document.createElement('button');fb.type='button';fb.className='sb'+(FX?' on':'');fb.dataset.k='fx';fb.textContent='✦';fb.title='Toggle effects';fb.setAttribute('aria-label','Toggle effects');
+fb.onclick=()=>{FX=!FX;fb.classList.toggle('on',FX);try{localStorage.snF=FX?'1':'0'}catch{}if(FX&&!RM&&!running)requestAnimationFrame(loop);if(!FX)X.clearRect(0,0,W2,H2)};seasons.append(fb);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FX&&!RM&&!running)requestAnimationFrame(loop)});
+BR.addEventListener('animationend',e=>{if(e.animationName==='pop')BR.classList.remove('pop')});
+addEventListener('pointerdown',e=>{if(!FX||e.target.closest('button,a,input,textarea,.cab,#view,#sug'))return;for(let i=0;i<16;i++){const a=rnd()*6.28,v=1+rnd()*2.6;BU.push({x:e.clientX,y:e.clientY,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:1,r:1+rnd()*2})}});
 addEventListener('resize',size);addEventListener('pointermove',e=>{mxp=e.clientX/W2;myp=e.clientY/H2});
 size();let saved='auto';try{saved=localStorage.snT||'auto'}catch{}setSeason(saved);if(!RM)requestAnimationFrame(loop);
 const f=document.getElementById('uv-form'),q=document.getElementById('uv-address'),box=document.getElementById('sug');let items=[],i=-1,t;
@@ -195,12 +226,12 @@ if(recent&&a.length){const c=document.createElement('button');c.type='button';c.
 box.replaceChildren(...k);box.hidden=!k.length}
 q.addEventListener('input',()=>{clearTimeout(t);const v=q.value.trim();cr=calc(v);if(!v)return show(rec,1);if(v[0]=='!'&&!v.includes(' '))return show(Object.keys(BN).filter(b=>b.startsWith(v)));show([]);sugg(v)});
 q.addEventListener('keydown',e=>{if(e.key==='Escape'){cr='';return show([])}if(!items.length||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;box.querySelectorAll('.s').forEach((b,n)=>b.classList.toggle('on',n===i));q.value=items[i]});
-addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}});
+addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();q.focus()}});
 addEventListener('click',e=>{if(!f.contains(e.target)){cr='';show([])}});
 
 /* clock (device time) */
 const tm=document.getElementById('tm'),dt=document.getElementById('dt');let h12=null,ct;try{h12=JSON.parse(localStorage.snH)}catch{}
-function clock(){const n=new Date(),P=new Intl.DateTimeFormat([],{hour:'numeric',minute:'2-digit',...(h12===null?{}:{hour12:h12})}).formatToParts(n),v=k=>(P.find(p=>p.type===k)||{}).value;tm.textContent=v('hour')+':'+v('minute');if(v('dayPeriod')){const s=document.createElement('i');s.textContent=v('dayPeriod');tm.append(s)}dt.textContent=n.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});clearTimeout(ct);ct=setTimeout(clock,1000-n.getMilliseconds())}
+function clock(){const n=new Date(),P=new Intl.DateTimeFormat([],{hour:'numeric',minute:'2-digit',...(h12===null?{}:{hour12:h12})}).formatToParts(n),v=k=>(P.find(p=>p.type===k)||{}).value;tm.textContent=v('hour')+':'+v('minute');if(v('dayPeriod')){const s=document.createElement('i');s.textContent=v('dayPeriod');tm.append(s)}dt.textContent=(n.getHours()<5?'Good night':n.getHours()<12?'Good morning':n.getHours()<18?'Good afternoon':'Good evening')+' · '+n.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});clearTimeout(ct);ct=setTimeout(clock,1000-n.getMilliseconds())}
 clock();document.getElementById('clk').onclick=()=>{h12=!(h12===null?/[ap]m/i.test(new Date().toLocaleTimeString()):h12);try{localStorage.snH=JSON.stringify(h12)}catch{}clock()};
 
 /* search engine switcher */
@@ -300,6 +331,14 @@ document.getElementById('vx').onclick=closeView;
 document.getElementById('vr').onclick=()=>{try{uvf.contentWindow.location.reload()}catch{uvf.src=uvf.src}};
 uvf.addEventListener('load',()=>{tb.classList.remove('ld');try{const p=uvf.contentWindow.location.pathname;if(p.startsWith(__uv$config.prefix))vh.textContent=hostOf(__uv$config.decodeUrl(p.slice(__uv$config.prefix.length)))}catch{}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!view.hidden&&arc.hidden)closeView()});
+/* notes + rotating hints */
+const nt=document.getElementById('nt'),ntb=document.getElementById('ntb');try{ntb.value=localStorage.snN||''}catch{}
+ntb.addEventListener('input',()=>{try{localStorage.snN=ntb.value}catch{}});
+const closeNt=()=>{nt.hidden=true};
+document.getElementById('nbtn').onclick=()=>{nt.hidden=false;ntb.focus()};document.getElementById('ntx').onclick=closeNt;nt.onclick=e=>{if(e.target===nt)closeNt()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!nt.hidden)closeNt()});
+const TIPS=['Search the web or enter an address','Try  !yt lofi beats','Try  12*(3+4)','Try  github.com','Press / to jump to search'];let ti=0;
+setInterval(()=>{if(document.activeElement!==q&&!q.value){ti=(ti+1)%TIPS.length;q.placeholder=TIPS[ti]}},3600);
 
 </script>
 </body>
